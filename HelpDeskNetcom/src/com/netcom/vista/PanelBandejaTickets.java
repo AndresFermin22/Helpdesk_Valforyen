@@ -397,10 +397,11 @@ public class PanelBandejaTickets extends JPanel {
         return nuevoId;
     }
     
-    public void actualizarEstadoTicketEnBandeja(String idTicket, String nuevoEstado) {
+    public void actualizarPrioridadYEstadoEnBandeja(String idTicket, String nuevaPrioridad, String nuevoEstado) {
         for (int i = 0; i < modeloTabla.getRowCount(); i++) {
             if (modeloTabla.getValueAt(i, 0).toString().equalsIgnoreCase(idTicket)) {
-                modeloTabla.setValueAt(nuevoEstado, i, 6);
+                if (nuevaPrioridad != null) modeloTabla.setValueAt(nuevaPrioridad, i, 5);
+                if (nuevoEstado != null) modeloTabla.setValueAt(nuevoEstado, i, 6);
                 break;
             }
         }
@@ -434,6 +435,16 @@ public class PanelBandejaTickets extends JPanel {
         return new int[] { abiertos, enProceso, cerrados };
     }
 
+    public void actualizarEstadoTicketEnBandeja(String idTicket, String nuevoEstado) {
+        for (int i = 0; i < modeloTabla.getRowCount(); i++) {
+            if (modeloTabla.getValueAt(i, 0).toString().equalsIgnoreCase(idTicket)) {
+                modeloTabla.setValueAt(nuevoEstado, i, 6);
+                break;
+            }
+        }
+        recalcularContadores();
+    }
+    
     public BarraSuperior getBarraSuperior() {
         return barraSuperior;
     }

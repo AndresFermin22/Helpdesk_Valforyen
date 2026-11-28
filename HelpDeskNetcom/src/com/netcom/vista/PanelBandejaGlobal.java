@@ -448,10 +448,11 @@ public class PanelBandejaGlobal extends JPanel {
         recalcularContadoresGlobales();
     }
 
-    public void actualizarEstadoTicketGlobal(String idTicket, String nuevoEstado) {
+    public void actualizarPrioridadYEstadoGlobal(String idTicket, String nuevaPrioridad, String nuevoEstado) {
         for (int i = 0; i < modeloGlobal.getRowCount(); i++) {
             if (modeloGlobal.getValueAt(i, 0).toString().equalsIgnoreCase(idTicket)) {
-                modeloGlobal.setValueAt(nuevoEstado, i, 6);
+                if (nuevaPrioridad != null) modeloGlobal.setValueAt(nuevaPrioridad, i, 5);
+                if (nuevoEstado != null) modeloGlobal.setValueAt(nuevoEstado, i, 6);
                 break;
             }
         }
@@ -473,7 +474,15 @@ public class PanelBandejaGlobal extends JPanel {
         return lista;
     }
 
-    
+    public void actualizarEstadoTicketGlobal(String idTicket, String nuevoEstado) {
+        for (int i = 0; i < modeloGlobal.getRowCount(); i++) {
+            if (modeloGlobal.getValueAt(i, 0).toString().equalsIgnoreCase(idTicket)) {
+                modeloGlobal.setValueAt(nuevoEstado, i, 6);
+                break;
+            }
+        }
+        recalcularContadoresGlobales();
+    }
     public BarraSuperior getBarraSuperior() {
         return barraSuperior;
     }

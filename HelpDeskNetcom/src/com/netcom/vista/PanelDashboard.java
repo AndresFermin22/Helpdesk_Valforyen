@@ -40,7 +40,11 @@ public class PanelDashboard extends JPanel {
     private JLabel lblTiempoPromedio;
     private JLabel lblDetalleTiempo;
     private JLabel lblAlmacenamiento;
-
+    private JLabel lblDetalleAlmac;
+    private double almacenamientoUsadoMB = 0.0;
+    private final double CAPACIDAD_MAX_MB = 500.0;
+    
+    
     // Arreglos de etiquetas para el Ranking Top 5 (Tarjeta 3)
     private JLabel[] lblRankingNombres = new JLabel[5];
     private JLabel[] lblRankingCantidades = new JLabel[5];
@@ -195,7 +199,7 @@ public class PanelDashboard extends JPanel {
         lblAlmacenamiento.setBounds(22, 54, 270, 44);
         cardAlmacenamiento.add(lblAlmacenamiento);
 
-        JLabel lblDetalleAlmac = new JLabel("<html>100% disponible (Se activará al cargar<br>evidencias JPG / PNG / PDF)</html>");
+        lblDetalleAlmac = new JLabel("<html>100% disponible (0 archivos adjuntos)</html>");
         lblDetalleAlmac.setForeground(Color.decode("#0095D9"));
         lblDetalleAlmac.setFont(new Font("Segoe UI", Font.BOLD, 11));
         lblDetalleAlmac.setBounds(22, 104, 275, 34);
@@ -318,6 +322,21 @@ public class PanelDashboard extends JPanel {
 
         tiemposResueltosMinutos.add(minutosTranscurridos);
         actualizarTarjetaTiempoPromedio();
+    }
+    
+    /**
+     * Suma el peso real en MB de cada imagen o PDF adjuntado y actualiza la Tarjeta 2 (RF-56)
+     */
+    public void registrarPesoEvidencia(long bytes) {
+        if (bytes <= 0) {
+            return;
+        }
+        almacenamientoUsadoMB += (bytes / (1024.0 * 1024.0));
+        double porcentajeDisponible = Math.max(0.0, 100.0 - ((almacenamientoUsadoMB / CAPACIDAD_MAX_MB) * 100.0));
+
+        lblAlmacenamiento.setText(String.format("%.2f MB", almacenamientoUsadoMB));
+        lblDetalleAlmac.setText(String.format("<html>%.1f%% de la capacidad disponible (Tope: %.0f MB)</html>",
+                porcentajeDisponible, CAPACIDAD_MAX_MB));
     }
 
     private void actualizarTarjetaTiempoPromedio() {

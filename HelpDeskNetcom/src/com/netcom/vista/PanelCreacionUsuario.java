@@ -16,6 +16,9 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.border.LineBorder;
 
+import com.netcom.modelo.Usuario;
+import com.netcom.utilidades.CatalogoClinica;
+
 public class PanelCreacionUsuario extends JPanel {
 
     private static final long serialVersionUID = 1L;
@@ -24,15 +27,19 @@ public class PanelCreacionUsuario extends JPanel {
     private JLabel lblTitulo;
     private JButton btnCrearUsuario;
 
+    // Los 10 campos exigidos por RF-13
     private JTextField txtNombresApellidos;
+    private JTextField txtCedula;
     private JTextField txtNombreUsuario;
+    private JTextField txtCorreo;
+    private JComboBox<String> cmbSede;
     private JComboBox<String> cmbArea;
+    private JTextField txtCargo;
+    private JTextField txtJefeInmediato;
     private JComboBox<String> cmbRol;
     private JTextField txtContrasenaTemporal;
 
-    // Si es -1 estamos creando un usuario nuevo; si es >= 0 estamos editando esa fila de la Pantalla 17
     private int filaUsuarioEditando = -1;
-
     private ventanaPrincipal marcoPadre;
 
     public PanelCreacionUsuario(ventanaPrincipal marcoPadre) {
@@ -45,23 +52,24 @@ public class PanelCreacionUsuario extends JPanel {
         barraSuperior = new BarraSuperior(marcoPadre);
         add(barraSuperior);
 
+        // Tarjeta ampliada a 760x510 para alojar limpiamente las 5 filas (2 columnas)
         JPanel panelTarjeta = new JPanel();
         panelTarjeta.setBackground(Color.WHITE);
-        panelTarjeta.setBounds(230, 125, 640, 430);
+        panelTarjeta.setBounds(170, 82, 760, 515);
         panelTarjeta.setBorder(new LineBorder(new Color(224, 224, 224), 1, true));
         panelTarjeta.setLayout(null);
         add(panelTarjeta);
 
         lblTitulo = new JLabel("Gestión de Accesos");
         lblTitulo.setForeground(new Color(33, 33, 33));
-        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 20));
-        lblTitulo.setBounds(40, 32, 350, 28);
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 19));
+        lblTitulo.setBounds(35, 18, 420, 26);
         panelTarjeta.add(lblTitulo);
 
-        JLabel lblSubtitulo = new JLabel("Creación y edición de usuario (Módulo restringido para Administración TI)");
+        JLabel lblSubtitulo = new JLabel("Registro y actualización completa de colaboradores (RF-13 / RF-15)");
         lblSubtitulo.setForeground(new Color(130, 130, 130));
         lblSubtitulo.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-        lblSubtitulo.setBounds(40, 62, 420, 20);
+        lblSubtitulo.setBounds(35, 44, 450, 18);
         panelTarjeta.add(lblSubtitulo);
 
         JLabel lblBadgeAdmin = new JLabel("Solo Administradores", SwingConstants.CENTER);
@@ -69,85 +77,73 @@ public class PanelCreacionUsuario extends JPanel {
         lblBadgeAdmin.setBackground(Color.decode("#004A8F"));
         lblBadgeAdmin.setForeground(Color.WHITE);
         lblBadgeAdmin.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        lblBadgeAdmin.setBounds(475, 60, 125, 22);
+        lblBadgeAdmin.setBounds(600, 24, 125, 22);
         panelTarjeta.add(lblBadgeAdmin);
 
-        JLabel lblNombres = new JLabel("Nombres y Apellidos");
-        lblNombres.setForeground(new Color(66, 66, 66));
-        lblNombres.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblNombres.setBounds(40, 110, 260, 18);
-        panelTarjeta.add(lblNombres);
-
-        txtNombresApellidos = new JTextField();
-        txtNombresApellidos.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtNombresApellidos.setBounds(40, 132, 265, 38);
-        txtNombresApellidos.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(new Color(210, 215, 220), 1, true),
-                BorderFactory.createEmptyBorder(5, 10, 5, 10)));
+        // --- FILA 1: Nombres y Apellidos | Cédula ---
+        panelTarjeta.add(crearEtiqueta("Nombres y Apellidos *", 35, 78));
+        txtNombresApellidos = crearCampoTexto(35, 96, 330);
         panelTarjeta.add(txtNombresApellidos);
 
-        JLabel lblUsuarioRed = new JLabel("Nombre de Usuario (Red)");
-        lblUsuarioRed.setForeground(new Color(66, 66, 66));
-        lblUsuarioRed.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblUsuarioRed.setBounds(335, 110, 260, 18);
-        panelTarjeta.add(lblUsuarioRed);
+        panelTarjeta.add(crearEtiqueta("Número de Cédula *", 395, 78));
+        txtCedula = crearCampoTexto(395, 96, 330);
+        panelTarjeta.add(txtCedula);
 
-        txtNombreUsuario = new JTextField();
-        txtNombreUsuario.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtNombreUsuario.setBounds(335, 132, 265, 38);
-        txtNombreUsuario.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(new Color(210, 215, 220), 1, true),
-                BorderFactory.createEmptyBorder(5, 10, 5, 10)));
+        // --- FILA 2: Usuario de Red | Correo Institucional ---
+        panelTarjeta.add(crearEtiqueta("Nombre de Usuario (Red) *", 35, 144));
+        txtNombreUsuario = crearCampoTexto(35, 162, 330);
         panelTarjeta.add(txtNombreUsuario);
 
-        JLabel lblArea = new JLabel("Área / Departamento");
-        lblArea.setForeground(new Color(66, 66, 66));
-        lblArea.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblArea.setBounds(40, 190, 260, 18);
-        panelTarjeta.add(lblArea);
+        panelTarjeta.add(crearEtiqueta("Correo Institucional *", 395, 144));
+        txtCorreo = crearCampoTexto(395, 162, 330);
+        panelTarjeta.add(txtCorreo);
 
-     // 1. PRIMERO se crea el objeto en memoria (sin esta línea, cmbArea es null)
+        // --- FILA 3: Sede | Área / Departamento ---
+        panelTarjeta.add(crearEtiqueta("Sede Institucional *", 35, 210));
+        cmbSede = new JComboBox<String>();
+        cmbSede.setModel(new DefaultComboBoxModel<String>(new String[] {
+            "Clínica Girón", "PAS Nuevo Girón", "PAS Malpaso"
+        }));
+        cmbSede.setBackground(Color.WHITE);
+        cmbSede.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        cmbSede.setBounds(35, 228, 330, 34);
+        panelTarjeta.add(cmbSede);
+
+        panelTarjeta.add(crearEtiqueta("Área / Departamento *", 395, 210));
         cmbArea = new JComboBox<String>();
-        
-        // 2. DESPUÉS se le cargan las áreas desde CatalogoClinica
-        cmbArea.setModel(new DefaultComboBoxModel<String>(
-                com.netcom.utilidades.CatalogoClinica.obtenerAreasClinicas(false)));
-        
+        cmbArea.setModel(new DefaultComboBoxModel<String>(CatalogoClinica.obtenerAreasClinicas(false)));
         cmbArea.setBackground(Color.WHITE);
-        cmbArea.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        cmbArea.setBounds(40, 212, 265, 38);
+        cmbArea.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        cmbArea.setBounds(395, 228, 330, 34);
         panelTarjeta.add(cmbArea);
-        
-        
-        JLabel lblRol = new JLabel("Rol de Sistema");
-        lblRol.setForeground(new Color(66, 66, 66));
-        lblRol.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblRol.setBounds(335, 190, 260, 18);
-        panelTarjeta.add(lblRol);
 
+        // --- FILA 4: Cargo | Jefe Inmediato ---
+        panelTarjeta.add(crearEtiqueta("Cargo Institucional *", 35, 276));
+        txtCargo = crearCampoTexto(35, 294, 330);
+        txtCargo.setToolTipText("Ej: Médico General, Auxiliar de Enfermería, Facturador");
+        panelTarjeta.add(txtCargo);
+
+        panelTarjeta.add(crearEtiqueta("Jefe Inmediato (Opcional)", 395, 276));
+        txtJefeInmediato = crearCampoTexto(395, 294, 330);
+        txtJefeInmediato.setToolTipText("Ej: Coordinador de Urgencias");
+        panelTarjeta.add(txtJefeInmediato);
+
+        // --- FILA 5: Rol de Sistema | Contraseña Temporal ---
+        panelTarjeta.add(crearEtiqueta("Rol de Sistema *", 35, 342));
         cmbRol = new JComboBox<String>();
         cmbRol.setModel(new DefaultComboBoxModel<String>(new String[] {
             "Usuario Estándar", "Ingeniero de Soporte", "Administrador de TI"
         }));
         cmbRol.setBackground(Color.WHITE);
-        cmbRol.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        cmbRol.setBounds(335, 212, 265, 38);
+        cmbRol.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        cmbRol.setBounds(35, 360, 330, 34);
         panelTarjeta.add(cmbRol);
 
-        JLabel lblClaveTemp = new JLabel("Contraseña Temporal");
-        lblClaveTemp.setForeground(new Color(66, 66, 66));
-        lblClaveTemp.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        lblClaveTemp.setBounds(40, 270, 300, 18);
-        panelTarjeta.add(lblClaveTemp);
-
-        txtContrasenaTemporal = new JTextField();
-        txtContrasenaTemporal.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-        txtContrasenaTemporal.setBounds(40, 292, 560, 38);
-        txtContrasenaTemporal.setBorder(BorderFactory.createCompoundBorder(
-                new LineBorder(new Color(210, 215, 220), 1, true),
-                BorderFactory.createEmptyBorder(5, 10, 5, 10)));
+        panelTarjeta.add(crearEtiqueta("Contraseña Temporal / Código Inicial *", 395, 342));
+        txtContrasenaTemporal = crearCampoTexto(395, 360, 330);
         panelTarjeta.add(txtContrasenaTemporal);
 
+        // --- FILA 6: Botones Cancelar y Crear/Guardar ---
         JButton btnCancelar = new JButton("Cancelar");
         btnCancelar.setBackground(Color.WHITE);
         btnCancelar.setForeground(new Color(66, 66, 66));
@@ -155,7 +151,7 @@ public class PanelCreacionUsuario extends JPanel {
         btnCancelar.setBorder(new LineBorder(new Color(210, 215, 220), 1, true));
         btnCancelar.setFocusPainted(false);
         btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnCancelar.setBounds(355, 360, 95, 38);
+        btnCancelar.setBounds(470, 440, 105, 38);
         panelTarjeta.add(btnCancelar);
 
         btnCrearUsuario = new JButton("Crear Usuario");
@@ -166,7 +162,7 @@ public class PanelCreacionUsuario extends JPanel {
         btnCrearUsuario.setBorderPainted(false);
         btnCrearUsuario.setOpaque(true);
         btnCrearUsuario.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnCrearUsuario.setBounds(460, 360, 140, 38);
+        btnCrearUsuario.setBounds(585, 440, 140, 38);
         panelTarjeta.add(btnCrearUsuario);
 
         btnCancelar.addActionListener(new ActionListener() {
@@ -185,9 +181,24 @@ public class PanelCreacionUsuario extends JPanel {
         });
     }
 
-    /**
-     * Prepara el formulario en limpio cuando pulsan "+ Crear Nuevo Usuario"
-     */
+    private JLabel crearEtiqueta(String texto, int x, int y) {
+        JLabel lbl = new JLabel(texto);
+        lbl.setForeground(new Color(66, 66, 66));
+        lbl.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        lbl.setBounds(x, y, 300, 16);
+        return lbl;
+    }
+
+    private JTextField crearCampoTexto(int x, int y, int ancho) {
+        JTextField txt = new JTextField();
+        txt.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        txt.setBounds(x, y, ancho, 34);
+        txt.setBorder(BorderFactory.createCompoundBorder(
+                new LineBorder(new Color(210, 215, 220), 1, true),
+                BorderFactory.createEmptyBorder(4, 10, 4, 10)));
+        return txt;
+    }
+
     public void prepararModoCreacion() {
         this.filaUsuarioEditando = -1;
         lblTitulo.setText("Gestión de Accesos");
@@ -195,56 +206,102 @@ public class PanelCreacionUsuario extends JPanel {
         limpiarFormulario();
     }
 
-    /**
-     * Precarga los datos del usuario seleccionado cuando pulsan "✏ Editar" en la Pantalla 17 (RF-15)
-     */
-    public void cargarDatosParaEditar(int filaTabla, String nombre, String usuarioRed, String area, String rol) {
+    public void cargarDatosParaEditar(int filaTabla, Usuario u) {
         this.filaUsuarioEditando = filaTabla;
-        lblTitulo.setText("Editando Usuario: " + nombre);
+        lblTitulo.setText("Editando Usuario: " + u.getNombresApellidos());
         btnCrearUsuario.setText("Guardar Cambios");
 
-        txtNombresApellidos.setText(nombre);
-        txtNombreUsuario.setText(usuarioRed);
-        cmbArea.setSelectedItem(area);
-        cmbRol.setSelectedItem(rol);
+        txtNombresApellidos.setText(u.getNombresApellidos());
+        txtCedula.setText(u.getCedula());
+        txtNombreUsuario.setText(u.getUsuarioRed());
+        txtCorreo.setText(u.getCorreoInstitucional() != null ? u.getCorreoInstitucional() : "");
+        cmbSede.setSelectedItem(u.getSede() != null ? u.getSede() : "Clínica Girón");
+        txtCargo.setText(u.getCargo() != null ? u.getCargo() : "");
+        txtJefeInmediato.setText(u.getJefeInmediato() != null ? u.getJefeInmediato() : "");
+        cmbRol.setSelectedItem(u.getRolSistema());
         txtContrasenaTemporal.setText("ClaveActual123*");
+
+        // Seleccionar coincidencia de área
+        if (u.getArea() != null) {
+            for (int i = 0; i < cmbArea.getItemCount(); i++) {
+                if (cmbArea.getItemAt(i).toLowerCase().contains(u.getArea().toLowerCase())) {
+                    cmbArea.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
     }
 
     private void registrarOActualizarUsuario() {
         String nombres = txtNombresApellidos.getText().trim();
+        String cedula = txtCedula.getText().trim();
         String usuarioRed = txtNombreUsuario.getText().trim();
+        String correo = txtCorreo.getText().trim();
+        String sede = cmbSede.getSelectedItem().toString();
         String area = cmbArea.getSelectedItem().toString();
+        String cargo = txtCargo.getText().trim();
+        String jefe = txtJefeInmediato.getText().trim();
         String rol = cmbRol.getSelectedItem().toString();
         String claveTemp = txtContrasenaTemporal.getText().trim();
 
-        if (nombres.isEmpty() || usuarioRed.isEmpty() || claveTemp.isEmpty()) {
+        // 1. Validación de obligatorios (RF-13)
+        if (nombres.isEmpty() || cedula.isEmpty() || usuarioRed.isEmpty()
+                || correo.isEmpty() || cargo.isEmpty() || claveTemp.isEmpty()) {
             JOptionPane.showMessageDialog(this,
-                    "Todos los campos son obligatorios.",
+                    "Diligencie todos los campos obligatorios marcados con asterisco (*).",
                     "Campos Incompletos", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
+        // 2. Cédula numérica (permite puntos al escribir, valida dígitos)
+        String cedulaLimpia = cedula.replace(".", "").replace(" ", "");
+        if (!cedulaLimpia.matches("\\d{6,12}")) {
+            JOptionPane.showMessageDialog(this,
+                    "La cédula debe contener únicamente números (entre 6 y 12 dígitos).",
+                    "Cédula Inválida", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        // 3. Formato básico de correo institucional
+        if (!correo.contains("@") || !correo.contains(".")) {
+            JOptionPane.showMessageDialog(this,
+                    "Ingrese un correo institucional válido (ej. usuario@clinicagiron.gov.co).",
+                    "Correo Inválido", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        // 4. Longitud mínima de contraseña (RF-05)
         if (claveTemp.length() < 8) {
             JOptionPane.showMessageDialog(this,
-                    "La contraseña debe tener al menos 8 caracteres.",
+                    "La contraseña temporal debe tener al menos 8 caracteres.",
                     "Contraseña Débil", JOptionPane.WARNING_MESSAGE);
             return;
         }
+
+        // Empaquetamos todo en nuestro molde del paquete com.netcom.modelo
+        Usuario nuevoUsuario = new Usuario(
+                cedula, nombres, usuarioRed, correo, sede, area, cargo, jefe, rol, "Activo");
+        nuevoUsuario.setClaveHash(claveTemp);
 
         int filaAfectada = this.filaUsuarioEditando;
         limpiarFormulario();
 
         if (marcoPadre != null) {
-            marcoPadre.procesarGuardadoUsuario(filaAfectada, nombres, usuarioRed, area, rol);
+            marcoPadre.procesarGuardadoUsuario(filaAfectada, nuevoUsuario);
         }
     }
 
     private void limpiarFormulario() {
         txtNombresApellidos.setText("");
+        txtCedula.setText("");
         txtNombreUsuario.setText("");
-        txtContrasenaTemporal.setText("");
+        txtCorreo.setText("");
+        cmbSede.setSelectedIndex(0);
         cmbArea.setSelectedIndex(0);
+        txtCargo.setText("");
+        txtJefeInmediato.setText("");
         cmbRol.setSelectedIndex(0);
+        txtContrasenaTemporal.setText("");
     }
 
     public BarraSuperior getBarraSuperior() {

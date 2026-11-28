@@ -2,9 +2,14 @@ package com.netcom.vista;
 
 import java.awt.CardLayout;
 import java.awt.EventQueue;
+import java.util.HashMap;
+import java.util.Map;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+
+import com.netcom.modelo.Ticket;
+import com.netcom.modelo.Usuario;
 
 public class ventanaPrincipal extends JFrame {
 
@@ -12,17 +17,20 @@ public class ventanaPrincipal extends JFrame {
     private JPanel panelContenedorMaestro;
     private CardLayout cardLayout;
 
-    // Variables de sesión activa (Se conectan automáticamente con el Perfil y Registro)
+    // Variables de sesión activa
     private String nombreSesionActiva = "Fermin López";
     private String cedulaSesionActiva = "1.098.765.432";
     private String usuarioRedSesionActiva = "f.lopez";
     private String areaSesionActiva = "Urgencias";
     private String rolSesionActiva = "Médico General";
 
-    // Variables de Memoria de Navegación
+    // Memoria de navegación
     private String pantallaActual = "PANTALLA_LOGIN";
     private String pantallaAnterior = "PANTALLA_LOGIN";
     private String pantallaInicioRol = "PANTALLA_BANDEJA_GLOBAL";
+
+    // Repositorio temporal de detalles completos de tickets (Asunto, Descripción, Evidencia, Equipo)
+    private Map<String, Ticket> registroTicketsEnMemoria = new HashMap<>();
 
     // Todas las pantallas del sistema
     private PanelLogin pantallaLogin;
@@ -70,7 +78,7 @@ public class ventanaPrincipal extends JFrame {
         panelContenedorMaestro.setLayout(cardLayout);
         setContentPane(panelContenedorMaestro);
 
-        // 1. Inicializamos todas las pantallas
+        // 1. Inicializar todas las pantallas
         pantallaLogin = new PanelLogin(this);
         pantallaCreacionUsuario = new PanelCreacionUsuario(this);
         pantallaUsuarioCreado = new PanelUsuarioCreado(this);
@@ -91,7 +99,7 @@ public class ventanaPrincipal extends JFrame {
         pantallaEliminarUsuario = new PanelEliminarUsuario(this);
         pantallaUsuarioEliminado = new PanelUsuarioEliminado(this);
 
-        // 2. Las registramos en el CardLayout
+        // 2. Registrar en CardLayout
         panelContenedorMaestro.add(pantallaLogin, "PANTALLA_LOGIN");
         panelContenedorMaestro.add(pantallaCreacionUsuario, "PANTALLA_CREACION_USUARIO");
         panelContenedorMaestro.add(pantallaUsuarioCreado, "PANTALLA_USUARIO_CREADO");
@@ -112,7 +120,6 @@ public class ventanaPrincipal extends JFrame {
         panelContenedorMaestro.add(pantallaEliminarUsuario, "PANTALLA_ELIMINAR_USUARIO");
         panelContenedorMaestro.add(pantallaUsuarioEliminado, "PANTALLA_USUARIO_ELIMINADO");
 
-        // 3. Arrancamos en el Login
         cardLayout.show(panelContenedorMaestro, "PANTALLA_LOGIN");
     }
 
@@ -142,9 +149,11 @@ public class ventanaPrincipal extends JFrame {
         return nombreSesionActiva;
     }
 
-    /**
-     * Inicia sesión guardando todos los datos del usuario para conectarlos con el Perfil, Registro y Barras Superiores
-     */
+    public boolean esSesionPersonalTI() {
+        return rolSesionActiva.equalsIgnoreCase("Administrador de TI")
+                || rolSesionActiva.equalsIgnoreCase("Ingeniero de Soporte");
+    }
+
     public void iniciarSesionUsuario(String nombreMostrar, String cedula, String usuarioRed, String area, String cargoRol, String pantallaDestino) {
         this.nombreSesionActiva = nombreMostrar;
         this.cedulaSesionActiva = cedula;
@@ -153,7 +162,6 @@ public class ventanaPrincipal extends JFrame {
         this.rolSesionActiva = cargoRol;
         this.pantallaInicioRol = pantallaDestino;
 
-        // Actualizamos los títulos y el perfil en todas las barras superiores
         pantallaCreacionUsuario.getBarraSuperior().actualizarBarraSegunRol(nombreSesionActiva, rolSesionActiva);
         pantallaUsuarioCreado.getBarraSuperior().actualizarBarraSegunRol(nombreSesionActiva, rolSesionActiva);
         pantallaBandejaTickets.getBarraSuperior().cambiarTitulo("Centro de Bandejas Tickets", nombreSesionActiva);
@@ -171,9 +179,6 @@ public class ventanaPrincipal extends JFrame {
         mostrarPantalla(pantallaDestino);
     }
 
-    /**
-     * Abre la Pantalla 10 (Centro de Perfil) calculando en vivo los tickets del usuario conectado
-     */
     public void abrirPerfilUsuarioActivo() {
         int[] conteo = pantallaBandejaTickets.obtenerResumenPorSolicitante(nombreSesionActiva);
         pantallaPerfilUsuario.actualizarDatosPerfil(
@@ -182,58 +187,82 @@ public class ventanaPrincipal extends JFrame {
         mostrarPantalla("PANTALLA_PERFIL_USUARIO");
     }
 
-    /**
-     * Recalcula el Top 5, tiempos promedio y gráfica quincenal antes de abrir la Pantalla 16
-     */
     public void abrirDashboardKPIs() {
         pantallaDashboard.actualizarMetricasDesdeBandeja(pantallaBandejaGlobal.obtenerTodosLosTicketsGlobales());
         mostrarPantalla("PANTALLA_DASHBOARD");
     }
 
+    // --- GESTIÓN DE USUARIOS Y RECUPERACIÓN (RF-09 a RF-17) ---
     public void abrirFormularioNuevoUsuario() {
         pantallaCreacionUsuario.prepararModoCreacion();
         mostrarPantalla("PANTALLA_CREACION_USUARIO");
     }
 
-    public void abrirFormularioEdicionUsuario(int filaTabla, String nombre, String usuarioRed, String area, String rol) {
-        pantallaCreacionUsuario.cargarDatosParaEditar(filaTabla, nombre, usuarioRed, area, rol);
+    public void abrirFormularioEdicionUsuario(int filaTabla, Usuario usuarioEditar) {
+        pantallaCreacionUsuario.cargarDatosParaEditar(filaTabla, usuarioEditar);
         mostrarPantalla("PANTALLA_CREACION_USUARIO");
     }
 
-    public void procesarGuardadoUsuario(int filaEditada, String nombre, String usuarioRed, String area, String rol) {
-        pantallaAdminUsuarios.guardarOActualizarUsuarioEnTabla(filaEditada, nombre, usuarioRed, area, rol);
+    public void procesarGuardadoUsuario(int filaEditada, Usuario usuario) {
+        String errorUnicidad = pantallaAdminUsuarios.guardarOActualizarUsuarioEnTabla(filaEditada, usuario);
+        if (errorUnicidad != null) {
+            JOptionPane.showMessageDialog(this, errorUnicidad, "Dato Duplicado (RF-14)", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
 
         if (filaEditada == -1) {
-            pantallaUsuarioCreado.cargarDatosUsuarioCreado(nombre, usuarioRed);
+            pantallaUsuarioCreado.cargarDatosUsuarioCreado(usuario.getNombresApellidos(), usuario.getUsuarioRed());
             mostrarPantalla("PANTALLA_USUARIO_CREADO");
         } else {
             JOptionPane.showMessageDialog(this,
-                    "Los datos del usuario " + nombre + " fueron actualizados correctamente (RF-15).",
+                    "Los datos de " + usuario.getNombresApellidos() + " fueron actualizados correctamente (RF-15).",
                     "Usuario Actualizado", JOptionPane.INFORMATION_MESSAGE);
             mostrarPantalla("PANTALLA_ADMIN_USUARIOS");
         }
     }
 
-    /**
-     * Abre la Pantalla 19 ("¿Eliminar Usuario?") con el nombre real de la fila seleccionada en la Pantalla 17
-     */
     public void abrirConfirmacionEliminarUsuario(int filaTabla, String nombreUsuario) {
         pantallaEliminarUsuario.cargarUsuarioAEliminar(filaTabla, nombreUsuario);
         mostrarPantalla("PANTALLA_ELIMINAR_USUARIO");
     }
 
-    /**
-     * Al confirmar en la Pantalla 19, inhabilita al usuario en la tabla y abre la Pantalla 20 ("¡Usuario Eliminado!")
-     */
     public void confirmarEliminacionUsuario(int filaTabla) {
         pantallaAdminUsuarios.inhabilitarUsuarioEnTabla(filaTabla);
         mostrarPantalla("PANTALLA_USUARIO_ELIMINADO");
     }
 
-    public void registrarTicketYMostrarConfirmacion(String fecha, String solicitante, String area, String categoria, String prioridad) {
+    public void registrarSolicitudRecuperacion(String usuarioRed, String cedula, String area) {
+        pantallaAdminUsuarios.agregarSolicitudRecuperacion(usuarioRed, cedula, area);
+        mostrarPantalla("PANTALLA_SOLICITUD_ENVIADA");
+    }
+
+    // --- GESTIÓN DE TICKETS Y EVIDENCIAS ---
+    public void registrarTicketYMostrarConfirmacion(String fecha, String solicitante, String area,
+            String categoria, String prioridad, String asunto, String descripcion,
+            String rutaEvidencia, long pesoEvidenciaBytes) {
+
         String codigoGenerado = pantallaBandejaTickets.agregarNuevoTicketATabla(fecha, solicitante, area, categoria, prioridad);
         pantallaBandejaGlobal.agregarTicketAGlobal(codigoGenerado, fecha, solicitante, area, categoria, prioridad);
         pantallaDashboard.registrarHoraCreacionTicket(codigoGenerado);
+        pantallaDashboard.registrarPesoEvidencia(pesoEvidenciaBytes);
+
+        // Guardamos el expediente completo en memoria (Asunto, Descripción, Evidencia)
+        Ticket t = new Ticket();
+        t.setCodigoTicket(codigoGenerado);
+        t.setFechaCreacion(fecha);
+        t.setSolicitante(solicitante);
+        t.setArea(area);
+        t.setCategoria(categoria);
+        t.setPrioridadSugerida(prioridad);
+        t.setPrioridadAprobada(prioridad);
+        t.setAsunto(asunto);
+        t.setDescripcion(descripcion);
+        t.setEstado("ABIERTO");
+        t.setAsignadoA("Sin asignar");
+        t.setCodigoEquipo("Sin asignar");
+        t.setRutaEvidencia(rutaEvidencia);
+        t.setPesoEvidenciaBytes(pesoEvidenciaBytes);
+        registroTicketsEnMemoria.put(codigoGenerado, t);
 
         pantallaTicketCreado.mostrarCodigoTicket(codigoGenerado);
         mostrarPantalla("PANTALLA_TICKET_CREADO");
@@ -241,11 +270,46 @@ public class ventanaPrincipal extends JFrame {
 
     public void abrirDetallesTicket(String id, String fecha, String solicitante, String area,
             String categoria, String prioridad, String estado, String asignadoA) {
-        pantallaDetallesTicket.cargarDatosTicket(id, fecha, solicitante, area, categoria, prioridad, estado, asignadoA);
+
+        Ticket t = registroTicketsEnMemoria.get(id);
+        if (t == null) {
+            t = new Ticket();
+            t.setCodigoTicket(id);
+            t.setFechaCreacion(fecha);
+            t.setSolicitante(solicitante);
+            t.setArea(area);
+            t.setCategoria(categoria);
+            t.setPrioridadAprobada(prioridad);
+            t.setEstado(estado);
+            t.setAsignadoA(asignadoA);
+            t.setCodigoEquipo("Sin asignar");
+            registroTicketsEnMemoria.put(id, t);
+        } else {
+            // Sincronizamos el estado/prioridad/asignado más reciente desde la tabla
+            t.setPrioridadAprobada(prioridad);
+            t.setEstado(estado);
+            t.setAsignadoA(asignadoA);
+        }
+
+        pantallaDetallesTicket.cargarDatosTicket(t, esSesionPersonalTI(), pantallaInventario.obtenerListaCodigosEquipos());
         mostrarPantalla("PANTALLA_DETALLES_TICKET");
     }
 
+    public void sincronizarGestionTITicket(String idTicket, String nuevaPrioridad, String nuevoEstado, String equipoVinculado) {
+        Ticket t = registroTicketsEnMemoria.get(idTicket);
+        if (t != null) {
+            if (nuevaPrioridad != null) t.setPrioridadAprobada(nuevaPrioridad);
+            if (nuevoEstado != null) t.setEstado(nuevoEstado);
+            if (equipoVinculado != null) t.setCodigoEquipo(equipoVinculado);
+        }
+        pantallaBandejaTickets.actualizarPrioridadYEstadoEnBandeja(idTicket, nuevaPrioridad, nuevoEstado);
+        pantallaBandejaGlobal.actualizarPrioridadYEstadoGlobal(idTicket, nuevaPrioridad, nuevoEstado);
+    }
+
     public void sincronizarTicketResueltoEnTablas(String idTicket) {
+        Ticket t = registroTicketsEnMemoria.get(idTicket);
+        if (t != null) t.setEstado("RESUELTO");
+
         pantallaBandejaTickets.actualizarEstadoTicketEnBandeja(idTicket, "RESUELTO");
         pantallaBandejaGlobal.actualizarEstadoTicketGlobal(idTicket, "RESUELTO");
         pantallaDashboard.registrarHoraResolucionTicket(idTicket);
